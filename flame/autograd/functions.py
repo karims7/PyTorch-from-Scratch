@@ -8,26 +8,26 @@ class AddBackward:
     def backward(self, gradient):
         return [gradient, gradient]
 
+def unbroadcast(gradient, shape):
+    while len(gradient.shape) > len(shape):
+        gradient = gradient.sum(axis=0)
+
+    for i in range(len(shape)):
+        if shape[i] == 1:
+            gradient = gradient.sum(axis=i, keepdim=True)
+
+    return gradient
+
 class AddBroadcastedBackward:
     def __init__(self, x, y):
         self.input = [x, y]
 
     def backward(self, gradient):
         x, y = self.input
-        grad_x = self._reshape_gradient(gradient, x.shape)
-        grad_y = self._reshape_gradient(gradient, y.shape)
+        grad_x = unbroadcast(gradient, x.shape)
+        grad_y = unbroadcast(gradient, y.shape)
 
         return [grad_x, grad_y]
-
-    def _reshape_gradient(self, gradient, shape):
-        while len(gradient.shape) > len(shape):
-            gradient = gradient.sum(axis=0)
-
-        for i in range(len(shape)):
-            if shape[i] == 1:
-                gradient = gradient.sum(axis=i, keepdim=True)
-
-        return gradient
 
 class SubBackward:
     def __init__(self, x, y):
@@ -42,18 +42,9 @@ class SubBroadcastedBackward:
 
     def backward(self, gradient):
         x, y = self.input
-        grad_x = self._reshape_gradient(gradient, x.shape)
-        grad_y = self._reshape_gradient(gradient, y.shape)
+        grad_x = unbroadcast(gradient, x.shape)
+        grad_y = unbroadcast(gradient, y.shape)
         return [grad_x, -grad_y]
-
-    def _reshape_gradient(self, gradient, shape):
-        while len(gradient.shape) > len(shape):
-            gradient = gradient.sum(axis=0)
-
-        for i in range(len(shape)):
-            if shape[i] == 1:
-                gradient = gradient.sum(axis=i)
-        return gradient
 
 class ScalarMulBackward:
     def __init__(self, x, scalar):

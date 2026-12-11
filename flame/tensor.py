@@ -284,9 +284,21 @@ class Tensor:
     def zero_grad(self):
         self.grad = None
 
-    def detach(self):
-        self.grad = None
-        self.grad_fn = None
+    @staticmethod
+    def _broadcast_shape(shape1, shape2):
+        if shape1 == shape2:
+            return shape1, False
+
+        max_len = max(len(shape1), len(shape2))
+        shape1 = [1] * (max_len - len(shape1)) + shape1
+        shape2 = [1] * (max_len - len(shape2)) + shape2
+
+        result = []
+        for dim1, dim2 in zip(shape1, shape2):
+            if dim1 != dim2 and dim1 != 1 and dim2 != 1:
+                raise ValueError("Shapes are not compatible for broadcasting")
+            result.append(max(dim1, dim2))
+        return result, True
 
     def tolist(self):
         def build(prefix, dim):
@@ -350,23 +362,7 @@ class Tensor:
         if isinstance(other, (int, float)):
             other = other * self.ones_like()
 
-        broadcasted_shape_add = []
-
-        def broadcast_shape(shape1, shape2):
-            if shape1 == shape2:
-                return shape1, False
-
-            max_len = max(len(shape1), len(shape2))
-            shape1 = [1] * (max_len - len(shape1)) + shape1
-            shape2 = [1] * (max_len - len(shape2)) + shape2
-
-            for dim1, dim2 in zip(shape1, shape2):
-                if dim1 != dim2 and dim1 != 1 and dim2 != 1:
-                    raise ValueError("Shapes are not compatible for broadcasting")
-                broadcasted_shape_add.append(max(dim1, dim2))
-            return broadcasted_shape_add, True
-
-        broadcasted_shape_add, needs_broadcasting = broadcast_shape(self.shape, other.shape)
+        broadcasted_shape_add, needs_broadcasting = Tensor._broadcast_shape(self.shape, other.shape)
 
         if needs_broadcasting:
             if other.ndim == self.ndim - 1:
@@ -443,23 +439,7 @@ class Tensor:
         if isinstance(other, (int, float)):
             other = other * self.ones_like()
 
-        broadcasted_shape_sub = []
-
-        def broadcast_shape(shape1, shape2):
-            if shape1 == shape2:
-                return shape1, False
-
-            max_len = max(len(shape1), len(shape2))
-            shape1 = [1] * (max_len - len(shape1)) + shape1
-            shape2 = [1] * (max_len - len(shape2)) + shape2
-
-            for dim1, dim2 in zip(shape1, shape2):
-                if dim1 != dim2 and dim1 != 1 and dim2 != 1:
-                    raise ValueError("Shapes are not compatible for broadcasting")
-                broadcasted_shape_sub.append(max(dim1, dim2))
-            return broadcasted_shape_sub, True
-
-        broadcasted_shape_sub, needs_broadcasting = broadcast_shape(self.shape, other.shape)
+        broadcasted_shape_sub, needs_broadcasting = Tensor._broadcast_shape(self.shape, other.shape)
 
         if needs_broadcasting:
             if other.ndim == self.ndim - 1:
@@ -756,23 +736,7 @@ class Tensor:
             else:
                 return False
 
-        broadcasted_shape_add = []
-
-        def broadcast_shape(shape1, shape2):
-            if shape1 == shape2:
-                return shape1, False
-
-            max_len = max(len(shape1), len(shape2))
-            shape1 = [1] * (max_len - len(shape1)) + shape1
-            shape2 = [1] * (max_len - len(shape2)) + shape2
-
-            for dim1, dim2 in zip(shape1, shape2):
-                if dim1 != dim2 and dim1 != 1 and dim2 != 1:
-                    raise ValueError("Shapes are not compatible for broadcasting")
-                broadcasted_shape_add.append(max(dim1, dim2))
-            return broadcasted_shape_add, True
-
-        broadcasted_shape_add, needs_broadcasting = broadcast_shape(self.shape, other.shape)
+        broadcasted_shape_add, needs_broadcasting = Tensor._broadcast_shape(self.shape, other.shape)
 
         if needs_broadcasting:
             if other.ndim == self.ndim - 1:
