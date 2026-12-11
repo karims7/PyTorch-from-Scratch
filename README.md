@@ -1,4 +1,4 @@
-# Mini PyTorch From Scratch
+# PyFlame (mini PyTorch From Scratch)
 
 ## Overview
 
